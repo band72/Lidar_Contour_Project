@@ -9,12 +9,13 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app import __version__
 from app.server import file_routes, job_routes
 
 app = FastAPI(
     title="LiDAR Contour Studio",
     description="Cross-Platform LiDAR Point Cloud Processing, DEM Gridding, Contour Extraction, and Engineering Reporting Engine",
-    version="1.0.1"
+    version=__version__
 )
 
 # No CORS headers: the UI is served from this same origin (tablets included), and allowing
