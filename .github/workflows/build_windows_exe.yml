@@ -1,4 +1,4 @@
-name: Build Windows Standalone EXE
+name: Build and Test
 
 on:
   push:
@@ -6,49 +6,113 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install pyinstaller pywebview
-          pip install -r requirements-windows.txt -e .
+      - name: Build with build_windows_exe.bat
+        shell: cmd
+        run: call deliverables\windows\build_windows_exe.bat < nul
 
-      - name: Test from Source
-        run: python -m app.selftest
-
-      - name: Build Windows Executable with PyInstaller
+      - name: Test run_windows.bat
+        shell: pwsh
         run: |
-          pyinstaller --clean --noconfirm LidarContourStudio.spec
+          $p = Start-Process cmd -ArgumentList '/c deliverables\windows\run_windows.bat < nul > run.log 2>&1' -PassThru -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+            Start-Sleep 1
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:8000/ -TimeoutSec 2).StatusCode -eq 200 } catch {}
+          }
+          taskkill /T /F /PID $p.Id
+          Get-Content run.log
+          if (-not $ok) { Write-Error 'The server did not respond'; exit 1 }
+          exit 0
+
+      - name: Test install_windows.bat
+        shell: pwsh
+        run: |
+          cmd /c "deliverables\windows\install_windows.bat < nul"
+          $link = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LiDAR Contour Studio.lnk'
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
+          Write-Host "Shortcut target: $target"
+          if (-not $target -or -not (Test-Path $target)) { Write-Error 'The shortcut is broken'; exit 1 }
 
       - name: Test Packaged App
         shell: pwsh
         run: |
           # Drop Python and GDAL from PATH so the test uses only what is in the package
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          $p = Start-Process dist\LidarContourStudio\LidarContourStudio.exe -ArgumentList '--self-test' -PassThru
-          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Error 'Self-test timed out' }
+          $exe = 'dist\LidarContourStudio\LidarContourStudio.exe'
+          $p = Start-Process $exe -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Error 'Self-test timed out'; exit 1 }
           Get-Content "$env:LOCALAPPDATA\LidarContourStudio\logs\app.log"
           if ($p.ExitCode -ne 0) { exit 1 }
 
+          # The desktop window opens
+          $p = Start-Process $exe -PassThru
+          $title = ''
+          for ($i = 0; $i -lt 60 -and $title -notlike 'LiDAR Contour Studio*' -and -not $p.HasExited; $i++) {
+            Start-Sleep 1
+            $p.Refresh()
+            $title = $p.MainWindowTitle
+          }
+          Write-Host "Window title: $title"
+          if (-not $p.HasExited) { $p.Kill() }
+          if ($title -notlike 'LiDAR Contour Studio*') { Write-Error 'The app window did not open'; exit 1 }
+
       - name: Create Windows Distribution Zip
+        shell: pwsh
         run: |
           Compress-Archive -Path dist/LidarContourStudio/* -DestinationPath dist/LidarContourStudio-Windows-x64.zip
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: LidarContourStudio-Windows-x64
           path: dist/LidarContourStudio-Windows-x64.zip
+
+  test-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Test run_linux.sh
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends python3-venv python3-gdal
+          deliverables/linux/run_linux.sh > run.log 2>&1 &
+          curl -fsS -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/ || { cat run.log; exit 1; }
+          kill %1
+          PYTHONNOUSERSITE=1 venv/bin/python -m app.selftest
+
+  test-docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Start with run_docker.sh
+        run: |
+          packaging/option_2_docker_container/run_docker.sh
+          curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/
+          docker port lidar_contour_studio
+          docker exec lidar_contour_studio python3 -m app.selftest

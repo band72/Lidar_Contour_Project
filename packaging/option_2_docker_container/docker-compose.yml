@@ -8,7 +8,8 @@ services:
     container_name: lidar_contour_studio
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      # Local only by default. Set LIDAR_BIND=0.0.0.0 to allow tablets (no login; trusted networks only)
+      - "${LIDAR_BIND:-127.0.0.1}:8000:8000"
     volumes:
       - ../..:/app/data
       - ../../outputs:/app/outputs

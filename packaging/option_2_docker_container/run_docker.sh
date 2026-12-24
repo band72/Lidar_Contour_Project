@@ -13,4 +13,5 @@ docker compose up --build -d
 
 echo ""
 echo "[*] Container running at http://localhost:8000"
+echo "[*] For tablet access, run: LIDAR_BIND=0.0.0.0 $0"
 echo "[*] View logs with: docker compose logs -f"
