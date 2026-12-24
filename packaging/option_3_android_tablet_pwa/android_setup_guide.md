@@ -6,18 +6,20 @@ This guide walks you through setting up an Android tablet (Samsung Galaxy Tab, L
 
 ## 1. Field Connection Modes
 
+The `--lan` option lets other devices connect. There is no login, so use it only on networks you trust.
+
 ### Mode A: Wi-Fi Hotspot (Recommended for Field / Truck Use)
 1. Turn on the **Mobile Hotspot** on your Android tablet or laptop.
 2. Connect both devices to the hotspot network.
 3. On the laptop/workstation, launch the server:
    ```bash
-   python3 run_server.py
+   python3 run_server.py --lan
    ```
 4. Note the printed IP address (e.g. `http://192.168.43.100:8000`).
 
 ### Mode B: Local Office / Lab Wi-Fi
 1. Ensure the tablet and processing workstation are on the same Wi-Fi router.
-2. Launch `python3 run_server.py`.
+2. Launch `python3 run_server.py --lan`.
 
 ---
 

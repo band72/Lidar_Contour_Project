@@ -3,6 +3,8 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
+# Listen on all container interfaces so published ports work
+ENV HOST=0.0.0.0
 
 # Install system GIS libraries, GDAL binaries, and Python 3.12
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -7,7 +7,6 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.middleware.cors import CORSMiddleware
 from app.server.routes import router
 
 app = FastAPI(
@@ -16,14 +15,8 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Enable CORS for tablet and mobile cross-origin access
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# No CORS headers: the UI is served from this same origin (tablets included), and allowing
+# other origins would let any website the user visits read local files through this API.
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")

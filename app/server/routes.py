@@ -198,7 +198,9 @@ async def browse_filesystem(path: Optional[str] = None, mode: str = "all", show_
 @router.post("/api/upload")
 async def upload_point_cloud(file: UploadFile = File(...), target_dir: Optional[str] = Query(None)):
     """Uploads a LAS/LAZ file from client device to workspace or target folder."""
-    if not file.filename.lower().endswith((".las", ".laz")):
+    # Keep only the file name: a client-supplied path could write outside the target folder
+    filename = os.path.basename((file.filename or "").replace("\\", "/"))
+    if not filename.lower().endswith((".las", ".laz")):
         raise HTTPException(status_code=400, detail="Only .las and .laz point cloud files are allowed")
 
     if target_dir and os.path.exists(target_dir) and os.path.isdir(target_dir):
@@ -207,7 +209,7 @@ async def upload_point_cloud(file: UploadFile = File(...), target_dir: Optional[
         upload_dir = os.path.join(os.getcwd(), "inputs")
         os.makedirs(upload_dir, exist_ok=True)
 
-    dest_path = os.path.join(upload_dir, file.filename)
+    dest_path = os.path.join(upload_dir, filename)
 
     with open(dest_path, "wb") as buffer:
         while content := await file.read(1024 * 1024 * 10): # 10MB chunk
@@ -216,7 +218,7 @@ async def upload_point_cloud(file: UploadFile = File(...), target_dir: Optional[
     file_size_mb = round(os.path.getsize(dest_path) / (1024 * 1024), 2)
     return {
         "status": "uploaded",
-        "filename": file.filename,
+        "filename": filename,
         "path": dest_path,
         "size_mb": file_size_mb
     }

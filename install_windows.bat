@@ -17,6 +17,9 @@ echo Set oLink = oWS.CreateShortcut(sLinkFile) >> "%VBS_SCRIPT%"
 if exist "%SCRIPT_DIR%dist\LidarContourStudio\LidarContourStudio.exe" (
     echo oLink.TargetPath = "%SCRIPT_DIR%dist\LidarContourStudio\LidarContourStudio.exe" >> "%VBS_SCRIPT%"
     echo oLink.WorkingDirectory = "%SCRIPT_DIR%dist\LidarContourStudio" >> "%VBS_SCRIPT%"
+) else if exist "%SCRIPT_DIR%LidarContourStudio.exe" (
+    echo oLink.TargetPath = "%SCRIPT_DIR%LidarContourStudio.exe" >> "%VBS_SCRIPT%"
+    echo oLink.WorkingDirectory = "%SCRIPT_DIR%" >> "%VBS_SCRIPT%"
 ) else (
     echo oLink.TargetPath = "%SCRIPT_DIR%run_windows.bat" >> "%VBS_SCRIPT%"
     echo oLink.WorkingDirectory = "%SCRIPT_DIR%" >> "%VBS_SCRIPT%"

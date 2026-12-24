@@ -1,5 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
+cd /d "%~dp0"
 title LiDAR Contour Studio - Windows Standalone EXE Builder
 echo ==================================================================
 echo    LiDAR Contour Studio • Standalone Windows EXE Builder
@@ -16,13 +17,10 @@ if %errorlevel% neq 0 (
     for %%P in (
         "%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
         "%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
-        "%LOCALAPPDATA%\Programs\Python\Python310\python.exe"
         "%ProgramFiles%\Python312\python.exe"
         "%ProgramFiles%\Python311\python.exe"
-        "%ProgramFiles%\Python310\python.exe"
         "C:\Python312\python.exe"
         "C:\Python311\python.exe"
-        "C:\Python310\python.exe"
     ) do (
         if exist "%%~P" (
             set "FOUND_PYTHON=%%~P"
@@ -44,7 +42,7 @@ if %errorlevel% neq 0 (
         powershell -NoProfile -ExecutionPolicy Bypass -Command ^
             "Write-Host '[*] Downloading official Python 3.11 installer...'; " ^
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " ^
-            "(New-Object System.Net.WebClient).DownloadFile('https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe', '$env:TEMP\python-3.11.9-amd64.exe')"
+            "(New-Object System.Net.WebClient).DownloadFile('https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe', $env:TEMP + '\python-3.11.9-amd64.exe')"
 
         if not exist "!PY_INSTALLER!" (
             echo [ERROR] Failed to download Python. Please check your internet connection.
@@ -54,7 +52,7 @@ if %errorlevel% neq 0 (
 
         echo [*] Installing Python silently and updating PATH in registry...
         powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-            "Start-Process -FilePath '$env:TEMP\python-3.11.9-amd64.exe' -ArgumentList '/quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_pip=1' -Wait"
+            "Start-Process -FilePath ($env:TEMP + '\python-3.11.9-amd64.exe') -ArgumentList '/quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_pip=1' -Wait"
 
         del /f /q "!PY_INSTALLER!" >nul 2>&1
 
@@ -82,16 +80,40 @@ echo.
 
 :: 2. Create / activate virtual environment
 echo [*] Checking / initializing virtual environment...
-if not exist "venv" (
+if exist venv (
+    venv\Scripts\python.exe -m pip --version >nul 2>&1
+    if errorlevel 1 (
+        echo [!] Existing venv is incomplete. Rebuilding it...
+        rmdir /s /q venv
+    )
+)
+if not exist venv (
+    echo [*] Creating virtual environment...
     python -m venv venv
 )
+if not exist venv\Scripts\activate.bat (
+    echo [ERROR] Could not create the virtual environment.
+    pause
+    exit /b 1
+)
 
-call venv\Scripts\activate
+call venv\Scripts\activate.bat
+python -c "import sys; sys.exit(not ((3,11) <= sys.version_info[:2] <= (3,14) and sys.maxsize > 2**32))"
+if errorlevel 1 (
+    echo [ERROR] 64-bit Python 3.11 to 3.14 is required. Delete the venv folder after installing it.
+    pause
+    exit /b 1
+)
 
 echo [*] Upgrading packaging tools and dependencies...
 python -m pip install --upgrade pip setuptools wheel
-pip install pyinstaller pywebview
-pip install -e .
+python -m pip install pyinstaller pywebview
+python -m pip install --quiet --disable-pip-version-check -r requirements-windows.txt -e .
+if errorlevel 1 (
+    echo [ERROR] Dependency installation failed. See the pip output above.
+    pause
+    exit /b 1
+)
 
 echo.
 echo [*] Compiling Standalone Windows Executable (.exe)...

@@ -16,6 +16,28 @@ import uvicorn
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+def ensure_output_streams():
+    """Windowed builds have no console, and uvicorn crashes if stdout is None. Log to a file."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/.local/state")
+    log_dir = os.path.join(base, "LidarContourStudio", "logs")
+    os.makedirs(log_dir, exist_ok=True)
+    log = open(os.path.join(log_dir, "app.log"), "a", buffering=1, encoding="utf-8")
+    sys.stdout = sys.stdout or log
+    sys.stderr = sys.stderr or log
+
+def wait_for_server(port, thread, timeout=60):
+    """Waits until the server accepts connections; a packaged first start can take several seconds."""
+    deadline = time.time() + timeout
+    while time.time() < deadline and thread.is_alive():
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            return True
+        except OSError:
+            time.sleep(0.1)
+    return False
+
 def get_free_port():
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.bind(('', 0))
@@ -28,6 +50,11 @@ def start_server_thread(port):
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 def main():
+    ensure_output_streams()
+    if "--self-test" in sys.argv:
+        from app.selftest import run
+        sys.exit(run())
+
     port = get_free_port()
     url = f"http://127.0.0.1:{port}"
 
@@ -35,7 +62,9 @@ def main():
     server_thread = threading.Thread(target=start_server_thread, args=(port,), daemon=True)
     server_thread.start()
 
-    time.sleep(1.0) # Wait for server to bind
+    if not wait_for_server(port, server_thread):
+        print("[ERROR] The local server did not start.", file=sys.stderr)
+        sys.exit(1)
 
     # Try launching with pywebview if installed, otherwise open native desktop browser
     try:

@@ -11,7 +11,7 @@ This directory contains standalone execution and installation packages for **Lin
 2. **`install_linux.sh`**:
    - 1-click installer that installs the app to `~/.local/share/LidarContourStudio/` and adds desktop & application menu shortcuts.
 3. **`run_linux.sh`**:
-   - Quick launcher script for direct development/local execution.
+   - Quick launcher for development: runs the app from source. Needs the full project checkout, not just this folder.
 
 ---
 
