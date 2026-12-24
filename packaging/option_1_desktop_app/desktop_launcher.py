@@ -5,12 +5,13 @@ Runs the local backend server in a background thread and presents the user
 with a native desktop application window.
 """
 
-import sys
 import os
+import socket
+import sys
 import threading
 import time
-import socket
 import webbrowser
+
 import uvicorn
 
 # Add project root to sys.path

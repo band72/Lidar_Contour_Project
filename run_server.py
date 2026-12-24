@@ -6,8 +6,10 @@ Runs on Windows and Linux. Local-only by default; use --lan to serve tablets and
 
 import argparse
 import os
-import uvicorn
 import socket
+
+import uvicorn
+
 
 def get_local_ip():
     """Gets local IP address for tablet/mobile device connection."""

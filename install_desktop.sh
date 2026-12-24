@@ -11,18 +11,19 @@ BIN_DIR="$HOME/.local/bin"
 DESKTOP_DIR="$HOME/.local/share/applications"
 USER_DESKTOP="$HOME/Desktop"
 
-mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$DESKTOP_DIR"
-
 echo "[*] Installing application files to $INSTALL_DIR..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ -d "$SCRIPT_DIR/dist/LidarContourStudio" ]; then
+    mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$DESKTOP_DIR"
     cp -r "$SCRIPT_DIR/dist/LidarContourStudio/"* "$INSTALL_DIR/"
 elif [ -f "$SCRIPT_DIR/LidarContourStudio" ]; then
+    mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$DESKTOP_DIR"
     cp -r "$SCRIPT_DIR/"* "$INSTALL_DIR/"
 else
-    echo "[!] dist folder not found, copying project source..."
-    cp -r "$SCRIPT_DIR/"* "$INSTALL_DIR/"
+    echo "[ERROR] The built app was not found. Build it first:" >&2
+    echo "        packaging/option_1_desktop_app/build_linux_app.sh" >&2
+    exit 1
 fi
 
 # Create symlink in ~/.local/bin

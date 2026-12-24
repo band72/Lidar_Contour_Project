@@ -31,7 +31,7 @@ jobs:
 
       - name: Build Windows Executable with PyInstaller
         run: |
-          pyinstaller --clean --noconfirm LidarContourStudio_win.spec
+          pyinstaller --clean --noconfirm LidarContourStudio.spec
 
       - name: Test Packaged App
         shell: pwsh

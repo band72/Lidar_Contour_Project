@@ -4,21 +4,21 @@ Provides streaming chunked processing of LAS/LAZ files, spatial bounding box cli
 elevation cutoff, classification filtering, outlier removal, and DEM GeoTIFF generation using GDAL and NumPy/SciPy.
 """
 
-import os
 import math
+import os
 import time
-from typing import Dict, Any, List, Optional, Tuple, Callable
-import numpy as np
-from scipy import ndimage
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
 import laspy
+import numpy as np
 from osgeo import gdal, osr
+from scipy import ndimage
 
 from app.core.crs_utils import (
-    parse_crs_from_header,
     detect_linear_units,
     get_wgs84_bounds,
+    parse_crs_from_header,
     transform_latlon_bbox_to_native,
-    convert_units
 )
 
 # Standard ASPRS LAS Classification Codes
@@ -45,6 +45,16 @@ ASPRS_CLASSIFICATIONS = {
 }
 
 
+def resolve_lidar_path(path: str) -> str:
+    """Returns path itself, or the largest LAS/LAZ file inside it if it is a directory."""
+    if not os.path.isdir(path):
+        return path
+    candidates = [os.path.join(path, f) for f in os.listdir(path) if f.lower().endswith((".las", ".laz"))]
+    if not candidates:
+        raise ValueError(f"Selected path is a directory with no .las or .laz point cloud files: {path}")
+    return max(candidates, key=os.path.getsize)
+
+
 def inspect_lidar_file(file_path: str, sample_size: int = 100000) -> Dict[str, Any]:
     """
     Inspects a LAS/LAZ point cloud file and returns comprehensive metadata,
@@ -53,19 +63,7 @@ def inspect_lidar_file(file_path: str, sample_size: int = 100000) -> Dict[str, A
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"LiDAR file not found: {file_path}")
 
-    # If user selected a directory, attempt to find LAS/LAZ files inside
-    if os.path.isdir(file_path):
-        candidates = [
-            os.path.join(file_path, f)
-            for f in os.listdir(file_path)
-            if f.lower().endswith((".las", ".laz"))
-        ]
-        if candidates:
-            # Sort by size descending to pick primary point cloud
-            candidates.sort(key=lambda p: os.path.getsize(p), reverse=True)
-            file_path = candidates[0]
-        else:
-            raise ValueError(f"Selected path is a directory with no .las or .laz point cloud files: {file_path}")
+    file_path = resolve_lidar_path(file_path)
 
     with laspy.open(file_path) as reader:
         header = reader.header
@@ -168,7 +166,6 @@ def process_point_cloud_to_dem(
     selected_classes: Optional[List[int]] = None,
     cell_size: float = 2.0,
     outlier_removal: bool = True,
-    auto_ground_filter: bool = False,
     progress_callback: Optional[Callable[[float, str], None]] = None
 ) -> Dict[str, Any]:
     """
@@ -176,17 +173,7 @@ def process_point_cloud_to_dem(
     and classification filters, interpolates ground elevation grid, and exports GeoTIFF DEM.
     """
     start_time = time.time()
-    if os.path.isdir(input_path):
-        candidates = [
-            os.path.join(input_path, f)
-            for f in os.listdir(input_path)
-            if f.lower().endswith((".las", ".laz"))
-        ]
-        if candidates:
-            candidates.sort(key=lambda p: os.path.getsize(p), reverse=True)
-            input_path = candidates[0]
-        else:
-            raise ValueError(f"Directory contains no .las or .laz files: {input_path}")
+    input_path = resolve_lidar_path(input_path)
 
     if progress_callback:
         progress_callback(5.0, "Opening point cloud file and parsing coordinate reference system...")
@@ -218,7 +205,7 @@ def process_point_cloud_to_dem(
         max_y = min(max_y, header.y_max)
 
         if min_x >= max_x or min_y >= max_y:
-            raise ValueError(f"Invalid bounding area: empty intersection with point cloud data bounds.")
+            raise ValueError("Invalid bounding area: empty intersection with point cloud data bounds.")
 
         # Ensure cell size is positive and reasonable
         cell_size = max(0.2, float(cell_size))

@@ -3,22 +3,10 @@ LiDAR Coordinate Reference System (CRS) and Georeferencing Utilities
 Supports EPSG lookups, WKT parsing, unit conversions, and WGS84 Lat/Lon bounding transformations.
 """
 
-from typing import Dict, Any, Tuple, Optional, List
 import math
-import pyproj
+from typing import Dict, Optional, Tuple
+
 from pyproj import CRS, Transformer
-
-
-UNIT_CONVERSIONS = {
-    "meters": 1.0,
-    "m": 1.0,
-    "us_survey_feet": 0.3048006096012192,
-    "ftus": 0.3048006096012192,
-    "ft_us": 0.3048006096012192,
-    "international_feet": 0.3048,
-    "ft": 0.3048,
-    "feet": 0.3048,
-}
 
 
 def parse_crs_from_header(header) -> Tuple[Optional[CRS], str, str]:
@@ -74,18 +62,6 @@ def detect_linear_units(crs: Optional[CRS]) -> str:
     elif "foot" in crs_str or "feet" in crs_str or "ft" in crs_str:
         return "ft"
     return "m"
-
-
-def convert_units(value: float, from_unit: str, to_unit: str) -> float:
-    """Converts a scalar or dimension between linear units."""
-    f = from_unit.lower()
-    t = to_unit.lower()
-    
-    f_factor = UNIT_CONVERSIONS.get(f, 1.0)
-    t_factor = UNIT_CONVERSIONS.get(t, 1.0)
-    
-    meters = value * f_factor
-    return meters / t_factor
 
 
 def get_wgs84_bounds(

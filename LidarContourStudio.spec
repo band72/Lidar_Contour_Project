@@ -1,8 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
 import sys
-from PyInstaller.utils.hooks import collect_all, collect_data_files
+from PyInstaller.utils.hooks import collect_all
 
+# Builds both the Linux and Windows apps
 block_cipher = None
 
 # Collect heavy geospatial data packages (PROJ, GDAL, lazrs)
@@ -36,6 +37,8 @@ hiddenimports = [
     'python_multipart',
     'app.selftest',
 ]
+if sys.platform == 'win32':
+    hiddenimports.append('webview')
 
 # Collect pyproj and osgeo data trees
 for pkg in ['pyproj', 'osgeo', 'laspy', 'lazrs']:
