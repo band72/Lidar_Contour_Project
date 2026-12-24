@@ -117,7 +117,7 @@ if errorlevel 1 (
 
 echo.
 echo [*] Compiling Standalone Windows Executable (.exe)...
-pyinstaller --clean --noconfirm LidarContourStudio_win.spec
+pyinstaller --clean --noconfirm LidarContourStudio.spec
 
 if %errorlevel% neq 0 (
     echo.

@@ -13,8 +13,8 @@ This directory contains standalone execution, build, and installation packages f
    - 1-click Windows installer script that automatically creates a desktop shortcut (**`LiDAR Contour Studio.lnk`**) on your Windows Desktop.
 3. **`build_windows_exe.bat`**:
    - 1-click compiler that builds the standalone `LidarContourStudio.exe` using PyInstaller.
-4. **`LidarContourStudio_win.spec`**:
-   - PyInstaller build configuration for Windows environments.
+
+These scripts hand off to the main ones in the project root, so they need the full project checkout.
 
 ---
 

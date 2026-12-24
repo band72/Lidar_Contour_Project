@@ -48,8 +48,10 @@ def _check(ok, message):
 
 
 def _run_checks(tmp):
-    import uvicorn
     from urllib.parse import quote
+
+    import uvicorn
+
     from app.server.main import app
 
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))

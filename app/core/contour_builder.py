@@ -4,14 +4,15 @@ Generates large scale contours from DEM rasters into GeoJSON, ESRI Shapefiles (z
 AutoCAD DXF, and GeoPackage formats with customizable contour intervals and index contours.
 """
 
-import os
 import json
+import os
 import zipfile
-from typing import Dict, Any, List, Optional, Tuple, Callable
-from osgeo import gdal, ogr, osr
+from typing import Any, Callable, Dict, List, Optional
+
 import pyproj
+from osgeo import gdal, ogr, osr
 from pyproj import Transformer
-from shapely.geometry import shape, mapping, MultiLineString, LineString
+from shapely.geometry import mapping, shape
 
 
 def generate_contours(

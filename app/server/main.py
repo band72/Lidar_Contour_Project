@@ -4,15 +4,18 @@ Cross-Platform Desktop, Tablet, and Mobile Application Server.
 """
 
 import os
+
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from app.server.routes import router
+
+from app import __version__
+from app.server import file_routes, job_routes
 
 app = FastAPI(
     title="LiDAR Contour Studio",
     description="Cross-Platform LiDAR Point Cloud Processing, DEM Gridding, Contour Extraction, and Engineering Reporting Engine",
-    version="1.0.0"
+    version=__version__
 )
 
 # No CORS headers: the UI is served from this same origin (tablets included), and allowing
@@ -28,7 +31,8 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
-app.include_router(router)
+app.include_router(file_routes.router)
+app.include_router(job_routes.router)
 
 
 @app.get("/")

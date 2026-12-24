@@ -3,14 +3,13 @@ Command Line Interface for LiDAR Contour Studio
 Processes LAS/LAZ files directly from the terminal or automated scripts.
 """
 
-import os
-import sys
 import argparse
 import json
-from app.core.native_pipeline import inspect_lidar_file, process_point_cloud_to_dem
-from app.core.contour_builder import generate_contours
-from app.core.reporter import generate_processing_report
-from app.core.pdal_pipeline import PDALPipelineBuilder
+import os
+import sys
+
+from app.core.native_pipeline import inspect_lidar_file
+from app.core.pipeline import run_pipeline
 
 
 def main():
@@ -48,9 +47,6 @@ def main():
     print(f"    - CRS: {meta['crs_name']} ({meta['crs_repr']})")
     print(f"    - Elevation (Z): {meta['z_stats']['min']:.1f} to {meta['z_stats']['max']:.1f} {meta['units']}")
 
-    os.makedirs(args.output_dir, exist_ok=True)
-    dem_path = os.path.join(args.output_dir, "dem.tif")
-
     bbox_dict = None
     if args.bbox_latlon:
         bbox_dict = {
@@ -64,45 +60,23 @@ def main():
     def progress(pct, msg):
         print(f"[{pct:5.1f}%] {msg}")
 
-    print("\n[*] Processing point cloud to DEM GeoTIFF...")
-    dem_meta = process_point_cloud_to_dem(
+    print("\n[*] Processing point cloud...")
+    result = run_pipeline(
         input_path=args.input,
-        output_dem_path=dem_path,
+        output_dir=args.output_dir,
+        processing_params=vars(args),
+        contour_interval=args.interval,
+        index_multiplier=args.index_mult,
+        cell_size=args.cell_size,
+        selected_classes=args.classes,
         bounding_box_latlon=bbox_dict,
         elevation_min=args.zmin,
         elevation_max=args.zmax,
-        selected_classes=args.classes,
-        cell_size=args.cell_size,
         outlier_removal=not args.no_outlier_filter,
-        progress_callback=progress
-    )
-
-    print("\n[*] Generating multi-format vector contours...")
-    contour_meta = generate_contours(
-        dem_raster_path=dem_path,
-        output_base_dir=args.output_dir,
-        contour_interval=args.interval,
-        index_multiplier=args.index_mult,
-        progress_callback=progress
-    )
-
-    print("\n[*] Compiling QA/QC and limitations engineering report...")
-    params = vars(args)
-    report_meta = generate_processing_report(
         inspect_meta=meta,
-        dem_meta=dem_meta,
-        contour_meta=contour_meta,
-        processing_params=params,
-        output_dir=args.output_dir
+        progress_callback=progress
     )
-
-    # PDAL JSON pipeline
-    pdal = PDALPipelineBuilder(args.input)
-    b = dem_meta["bounds_native"]
-    pdal.add_crop_box(b["min_x"], b["min_y"], b["max_x"], b["max_y"])
-    if args.classes:
-        pdal.add_classification_filter(args.classes)
-    pdal.save_pipeline(os.path.join(args.output_dir, "pdal_pipeline.json"))
+    contour_meta = result["contour_meta"]
 
     print("\n" + "="*60)
     print("SUCCESS: Processing Completed!")
@@ -113,8 +87,8 @@ def main():
     print(f"  - GeoJSON:              {contour_meta['geojson_path']}")
     print(f"  - ESRI Shapefile ZIP:   {contour_meta['shapefile_zip_path']}")
     print(f"  - AutoCAD DXF:          {contour_meta['dxf_path']}")
-    print(f"  - GeoTIFF DEM:          {dem_path}")
-    print(f"  - Engineering Report:   {report_meta['html_path']}")
+    print(f"  - GeoTIFF DEM:          {result['dem_path']}")
+    print(f"  - Engineering Report:   {result['report_meta']['html_path']}")
     print("="*60)
 
 

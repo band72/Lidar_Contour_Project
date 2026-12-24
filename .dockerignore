@@ -1,0 +1,6 @@
+# Send Docker only what the Dockerfile copies
+*
+!app
+!run_server.py
+!requirements.txt
+**/__pycache__

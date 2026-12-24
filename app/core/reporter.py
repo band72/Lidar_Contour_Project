@@ -3,10 +3,10 @@ Engineering Report Generator for LiDAR Processing
 Generates comprehensive QA/QC, metadata, and limitations reports in HTML, Markdown, and JSON formats.
 """
 
-import os
-import json
 import datetime
-from typing import Dict, Any, Optional
+import json
+import os
+from typing import Any, Dict
 
 
 def generate_processing_report(
