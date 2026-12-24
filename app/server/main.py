@@ -14,7 +14,7 @@ from app.server import file_routes, job_routes
 app = FastAPI(
     title="LiDAR Contour Studio",
     description="Cross-Platform LiDAR Point Cloud Processing, DEM Gridding, Contour Extraction, and Engineering Reporting Engine",
-    version="1.0.0"
+    version="1.0.1"
 )
 
 # No CORS headers: the UI is served from this same origin (tablets included), and allowing
