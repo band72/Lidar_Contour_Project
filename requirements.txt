@@ -1,6 +1,7 @@
 # LiDAR Contour Studio Dependencies
 fastapi>=0.110.0
 uvicorn>=0.28.0
+python-multipart>=0.0.9
 laspy[lazrs]>=2.5.0
 gdal>=3.8.0
 pyproj>=3.6.0

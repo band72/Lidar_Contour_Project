@@ -1,26 +1,16 @@
 #!/usr/bin/env bash
+# Runs LiDAR Contour Studio from source by handing off to the project's main run_linux.sh.
 set -e
 
-echo "================================================================="
-echo "       LiDAR Contour Studio Engine (Linux Local Worker)"
-echo "================================================================="
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$DIR/../.."
 
-if ! command -v python3 &> /dev/null; then
-    echo "[ERROR] python3 could not be found. Please install Python 3.10+."
+if [ ! -f "$ROOT/run_linux.sh" ] || [ ! -f "$ROOT/run_server.py" ] || [ ! -f "$ROOT/pyproject.toml" ]; then
+    echo "[ERROR] This script needs the full project source, two folders above it." >&2
+    echo "        To run without the source, use the standalone app instead:" >&2
+    echo "          tar -xzf LidarContourStudio-Linux-x86_64.tar.gz" >&2
+    echo "          ./LidarContourStudio/LidarContourStudio" >&2
     exit 1
 fi
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$DIR"
-
-if [ ! -d "venv" ]; then
-    echo "[*] Creating virtual environment..."
-    python3 -m venv venv
-fi
-
-source venv/bin/activate
-echo "[*] Ensuring dependencies..."
-pip install -e . > /dev/null 2>&1
-
-echo "[*] Starting Local LiDAR Processing Engine on http://127.0.0.1:8000"
-exec python3 run_server.py
+exec bash "$ROOT/run_linux.sh" "$@"
