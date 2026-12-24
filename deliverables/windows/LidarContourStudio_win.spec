@@ -33,6 +33,8 @@ hiddenimports = [
     'scipy',
     'scipy.interpolate',
     'jinja2',
+    'python_multipart',
+    'app.selftest',
     'webview',
 ]
 
@@ -44,6 +46,9 @@ for pkg in ['pyproj', 'osgeo', 'laspy', 'lazrs']:
         hiddenimports += pkg_hidden
     except Exception as e:
         print(f"Notice: collect_all({pkg}): {e}")
+
+# The app cannot start without GDAL, so fail the build instead of shipping a broken app
+import osgeo.gdal
 
 excludes = [
     'torch',

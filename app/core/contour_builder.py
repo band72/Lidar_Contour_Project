@@ -7,8 +7,6 @@ AutoCAD DXF, and GeoPackage formats with customizable contour intervals and inde
 import os
 import json
 import zipfile
-import subprocess
-import shutil
 from typing import Dict, Any, List, Optional, Tuple, Callable
 from osgeo import gdal, ogr, osr
 import pyproj
@@ -39,28 +37,36 @@ def generate_contours(
         raise FileNotFoundError(f"Cannot open DEM raster: {dem_raster_path}")
 
     srs_wkt = dem_ds.GetProjection()
-    dem_ds = None # Close dataset
 
     # Temporary raw contours GeoJSON
     raw_geojson = os.path.join(output_base_dir, "_raw_contours.geojson")
     if os.path.exists(raw_geojson):
         os.remove(raw_geojson)
 
-    # Use native gdal_contour utility
-    cmd = [
-        "gdal_contour",
-        "-a", "elevation",
-        "-i", str(contour_interval),
-        "-off", str(base_elevation),
-        "-snodata", "-9999.0",
-        "-f", "GeoJSON",
-        dem_raster_path,
-        raw_geojson
-    ]
-
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0 or not os.path.exists(raw_geojson):
-        raise RuntimeError(f"gdal_contour failed: {res.stderr}")
+    # Use GDAL's API, not the gdal_contour program, so packaged builds need no GDAL tools on PATH
+    raw_ds = ogr.GetDriverByName("GeoJSON").CreateDataSource(raw_geojson)
+    if raw_ds is None:
+        raise RuntimeError(f"Cannot create temporary contour file: {raw_geojson}")
+    srs = osr.SpatialReference(wkt=srs_wkt) if srs_wkt else None
+    raw_layer = raw_ds.CreateLayer("contour", srs, ogr.wkbLineString)
+    raw_layer.CreateField(ogr.FieldDefn("ID", ogr.OFTInteger))
+    raw_layer.CreateField(ogr.FieldDefn("elevation", ogr.OFTReal))
+    err = gdal.ContourGenerateEx(
+        dem_ds.GetRasterBand(1),
+        raw_layer,
+        options=[
+            f"LEVEL_INTERVAL={contour_interval}",
+            f"LEVEL_BASE={base_elevation}",
+            "NODATA=-9999.0",
+            "ID_FIELD=0",
+            "ELEV_FIELD=1",
+        ]
+    )
+    raw_layer = None
+    raw_ds = None  # Close and flush
+    dem_ds = None
+    if err != 0:
+        raise RuntimeError(f"Contour generation failed: {gdal.GetLastErrorMsg()}")
 
     with open(raw_geojson, "r") as f:
         raw_data = json.load(f)
@@ -191,15 +197,13 @@ def generate_contours(
     os.makedirs(shp_dir, exist_ok=True)
     shp_path = os.path.join(shp_dir, "contours.shp")
     
-    # Use ogr2ogr or OGR API to write shapefile from native GeoJSON
-    cmd_shp = [
-        "ogr2ogr",
-        "-f", "ESRI Shapefile",
-        shp_path,
-        geojson_path,
-        "-overwrite"
-    ]
-    subprocess.run(cmd_shp, capture_output=True, text=True)
+    shp_driver = ogr.GetDriverByName("ESRI Shapefile")
+    if os.path.exists(shp_path):
+        shp_driver.DeleteDataSource(shp_path)
+    shp_ds = gdal.VectorTranslate(shp_path, geojson_path, format="ESRI Shapefile")
+    if shp_ds is None:
+        raise RuntimeError(f"Shapefile export failed: {gdal.GetLastErrorMsg()}")
+    shp_ds = None  # Close and flush
 
     # Zip Shapefile components
     zip_shp_path = os.path.join(output_base_dir, "contours_shapefile.zip")

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Launcher for LiDAR Contour Studio Application Server
-Runs on Windows, Linux, and serves Android tablets and mobile devices over local network.
+Runs on Windows and Linux. Local-only by default; use --lan to serve tablets and mobile devices.
 """
 
-import sys
+import argparse
 import os
 import uvicorn
 import socket
@@ -21,16 +21,26 @@ def get_local_ip():
         return "127.0.0.1"
 
 def main():
-    host = "0.0.0.0"
-    port = 8000
-    local_ip = get_local_ip()
+    parser = argparse.ArgumentParser(description="LiDAR Contour Studio server")
+    parser.add_argument("--lan", action="store_true",
+                        help="allow tablets and other devices on the network to connect (no login)")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
+    args = parser.parse_args()
+
+    host = "0.0.0.0" if args.lan else os.environ.get("HOST", "127.0.0.1")
+    port = args.port
+    lan = host not in ("127.0.0.1", "localhost", "::1")
 
     print("=" * 65)
     print("       LiDAR Contour Studio • Cross-Platform Engine")
     print("=" * 65)
     print(f"[*] Desktop Access (Local):   http://localhost:{port}")
-    print(f"[*] Android Tablet / Mobile:  http://{local_ip}:{port}")
-    print(f"[*] PWA Installable:          Open in Chrome & 'Add to Home Screen'")
+    if lan:
+        print(f"[*] Android Tablet / Mobile:  http://{get_local_ip()}:{port}")
+        print("[*] PWA Installable:          Open in Chrome & 'Add to Home Screen'")
+        print("[!] Any device on this network can browse and upload files. Use trusted networks only.")
+    else:
+        print("[*] Tablet / Mobile access:   Off (restart with --lan to enable)")
     print("=" * 65)
     print("Starting server... Press Ctrl+C to stop.\n")
 

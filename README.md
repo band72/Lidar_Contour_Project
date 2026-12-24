@@ -29,10 +29,11 @@
 ### 1. Launch Web Application (Desktop & Android Tablet Access)
 
 ```bash
-python3 run_server.py
+./run_linux.sh          # Linux (needs: sudo apt install python3-venv python3-gdal)
+run_windows.bat         # Windows (64-bit Python 3.11 to 3.14)
 ```
-- **Desktop (Local)**: Open `http://localhost:8000` in your web browser.
-- **Android Tablet / Mobile**: Open `http://<YOUR_LOCAL_IP>:8000` in Chrome on your tablet, and tap "Add to Home Screen" to install as a standalone tablet app.
+- **Desktop (Local)**: Open `http://localhost:8000` in your web browser. Only this computer can connect.
+- **Android Tablet / Mobile**: Add `--lan` to the command above. There is no login, and connected devices can browse and upload files, so use it only on networks you trust. Then open `http://<YOUR_LOCAL_IP>:8000` in Chrome on your tablet, and tap "Add to Home Screen" to install as a standalone tablet app.
 
 ### 2. Command-Line Processing (CLI)
 

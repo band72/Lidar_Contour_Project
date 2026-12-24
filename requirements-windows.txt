@@ -1,0 +1,6 @@
+# GDAL for 64-bit Windows, Python 3.11-3.14. PyPI has no Windows builds, so this uses the
+# community builds from https://github.com/cgohlke/geospatial-wheels, pinned by checksum.
+gdal @ https://github.com/cgohlke/geospatial-wheels/releases/download/v2025.10.25/gdal-3.11.4-cp311-cp311-win_amd64.whl#sha256=9ba2bfd33d03b3bcdd4c94b2915dbf2411f787eb7b45f180f0c1031731fc3bc8 ; python_version == "3.11"
+gdal @ https://github.com/cgohlke/geospatial-wheels/releases/download/v2025.10.25/gdal-3.11.4-cp312-cp312-win_amd64.whl#sha256=6832fa5f5158b595333b8b2630782ba33f8028315acee3a3e726ccd07c337c57 ; python_version == "3.12"
+gdal @ https://github.com/cgohlke/geospatial-wheels/releases/download/v2025.10.25/gdal-3.11.4-cp313-cp313-win_amd64.whl#sha256=5021cac48f572226303067386a42924ba9b40b7dd909876139966bdb49651061 ; python_version == "3.13"
+gdal @ https://github.com/cgohlke/geospatial-wheels/releases/download/v2025.10.25/gdal-3.11.4-cp314-cp314-win_amd64.whl#sha256=e6fa9235eb56074a3c659887363e6ae3be26e16868dcff0d444ada32133a0e06 ; python_version == "3.14"
