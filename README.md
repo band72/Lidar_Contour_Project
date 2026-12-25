@@ -60,6 +60,7 @@ When a processing job completes, the following files are produced in `outputs/<j
 - `contours.geojson` - Native coordinate vector contours.
 - `contours_wgs84.geojson` - WGS84 contours for web visualization.
 - `contours_shapefile.zip` - Complete ESRI Shapefile suite (.shp, .shx, .dbf, .prj).
+- `contours.gpkg` - GeoPackage with all contours in one file.
 - `contours.dxf` - AutoCAD 3D polyline contours organized into `CONTOUR_INDEX` and `CONTOUR_INTERMEDIATE` layers.
 - `dem.tif` - High-resolution georeferenced GeoTIFF DEM.
 - `report.html` - Professional engineering quality assurance report.

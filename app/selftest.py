@@ -47,6 +47,18 @@ def _check(ok, message):
     print(f"[ok] {message}")
 
 
+def _check_geopackage(path):
+    from osgeo import ogr
+
+    ds = ogr.Open(path)
+    layer = ds.GetLayerByName("contours")
+    elevations = sorted(feature.GetField("elevation") for feature in layer)
+    srs = layer.GetSpatialRef()
+    ok = elevations == [102.0 + 2 * i for i in range(9)] and srs is not None and "Florida East" in srs.GetName()
+    layer = srs = ds = None  # Close, or Windows cannot delete the file
+    _check(ok, "GeoPackage has the right contours and coordinate system")
+
+
 def _run_checks(tmp):
     from urllib.parse import quote
 
@@ -102,6 +114,12 @@ def _run_checks(tmp):
         with zipfile.ZipFile(os.path.join(out, "contours_shapefile.zip")) as z:
             _check({"contours.shp", "contours.shx", "contours.dbf", "contours.prj"} <= set(z.namelist()),
                    "shapefile is complete")
+        status, reply, _ = _request(port, "GET", f"/api/download/{job_id}/geopackage")
+        _check(status == 200, "GeoPackage downloads")
+        downloaded = os.path.join(tmp, "download.gpkg")
+        with open(downloaded, "wb") as f:
+            f.write(reply)
+        _check_geopackage(downloaded)
         with open(os.path.join(out, "contours_wgs84.geojson")) as f:
             lon, lat = json.load(f)["features"][0]["geometry"]["coordinates"][0][:2]
         _check(-82.1 < lon < -81.8 and 29.9 < lat < 30.2, "map coordinates are in the right place")

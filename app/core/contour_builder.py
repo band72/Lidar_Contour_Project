@@ -214,7 +214,18 @@ def generate_contours(
                 full_p = os.path.join(root, file)
                 z.write(full_p, os.path.basename(full_p))
 
-    # 4. AutoCAD DXF Generation
+    # 4. GeoPackage
+    gpkg_path = os.path.join(output_base_dir, "contours.gpkg")
+    if os.path.exists(gpkg_path):
+        ogr.GetDriverByName("GPKG").DeleteDataSource(gpkg_path)
+    gpkg_ds = gdal.VectorTranslate(
+        gpkg_path, geojson_path, format="GPKG", layerName="contours", dstSRS=srs_wkt or None, reproject=False
+    )
+    if gpkg_ds is None:
+        raise RuntimeError(f"GeoPackage export failed: {gdal.GetLastErrorMsg()}")
+    gpkg_ds = None  # Close and flush
+
+    # 5. AutoCAD DXF Generation
     if progress_callback:
         progress_callback(96.0, "Exporting AutoCAD DXF 3D contour polylines...")
     dxf_path = os.path.join(output_base_dir, "contours.dxf")
@@ -227,6 +238,7 @@ def generate_contours(
         "geojson_path": geojson_path,
         "wgs84_geojson_path": wgs84_geojson_path,
         "shapefile_zip_path": zip_shp_path,
+        "geopackage_path": gpkg_path,
         "dxf_path": dxf_path,
         "total_contours": len(native_features),
         "index_contours": index_count,

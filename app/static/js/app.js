@@ -945,6 +945,7 @@ function toggleContourLayer(visible) {
 
 function setupDownloadLinks(jobId) {
     document.getElementById('btnDlShp').href = `/api/download/${jobId}/shapefile`;
+    document.getElementById('btnDlGpkg').href = `/api/download/${jobId}/geopackage`;
     document.getElementById('btnDlDxf').href = `/api/download/${jobId}/dxf`;
     document.getElementById('btnDlGeojson').href = `/api/download/${jobId}/geojson`;
     document.getElementById('btnDlDem').href = `/api/download/${jobId}/dem`;
