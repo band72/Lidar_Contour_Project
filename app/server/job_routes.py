@@ -106,6 +106,7 @@ def run_pipeline_worker(job_id: str, req: ProcessRequest, loop: asyncio.Abstract
                 "geojson": os.path.join(output_dir, "contours.geojson"),
                 "wgs84_geojson": os.path.join(output_dir, "contours_wgs84.geojson"),
                 "shapefile_zip": os.path.join(output_dir, "contours_shapefile.zip"),
+                "geopackage": os.path.join(output_dir, "contours.gpkg"),
                 "dxf": os.path.join(output_dir, "contours.dxf"),
                 "dem_tif": result["dem_path"],
                 "report_html": report_meta["html_path"],
@@ -211,7 +212,7 @@ async def get_contours_geojson(job_id: str):
 
 @router.get("/api/download/{job_id}/{file_type}")
 async def download_file(job_id: str, file_type: str):
-    """Download deliverables: shapefile, dxf, geojson, dem, report."""
+    """Download deliverables: shapefile, geopackage, dxf, geojson, dem, report."""
     job = JOBS.get(job_id)
     if not job or job.get("status") != "completed":
         raise HTTPException(status_code=404, detail="Job not found or incomplete")
@@ -219,6 +220,7 @@ async def download_file(job_id: str, file_type: str):
     files = job["results"]["files"]
     mapping = {
         "shapefile": (files["shapefile_zip"], f"contours_{job_id}_shp.zip", "application/zip"),
+        "geopackage": (files["geopackage"], f"contours_{job_id}.gpkg", "application/geopackage+sqlite3"),
         "dxf": (files["dxf"], f"contours_{job_id}.dxf", "application/dxf"),
         "geojson": (files["geojson"], f"contours_{job_id}.geojson", "application/geo+json"),
         "wgs84_geojson": (files["wgs84_geojson"], f"contours_{job_id}_wgs84.geojson", "application/geo+json"),

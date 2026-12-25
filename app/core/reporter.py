@@ -92,6 +92,7 @@ def generate_processing_report(
                 "contours.geojson (Native Coordinate Vector Contours)",
                 "contours_wgs84.geojson (WGS84 Web Visualization Contours)",
                 "contours_shapefile.zip (ESRI Shapefile with .shp, .shx, .dbf, .prj)",
+                "contours.gpkg (GeoPackage Vector Contours)",
                 "contours.dxf (AutoCAD 3D Contours on Index/Intermediate Layers)",
                 "dem.tif (GeoTIFF Digital Elevation Model Raster)"
             ]

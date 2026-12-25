@@ -86,6 +86,7 @@ def main():
     print(f"Deliverables Saved To:    {args.output_dir}")
     print(f"  - GeoJSON:              {contour_meta['geojson_path']}")
     print(f"  - ESRI Shapefile ZIP:   {contour_meta['shapefile_zip_path']}")
+    print(f"  - GeoPackage:           {contour_meta['geopackage_path']}")
     print(f"  - AutoCAD DXF:          {contour_meta['dxf_path']}")
     print(f"  - GeoTIFF DEM:          {result['dem_path']}")
     print(f"  - Engineering Report:   {result['report_meta']['html_path']}")
